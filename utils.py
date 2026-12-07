@@ -34,21 +34,17 @@ def anchor_selection_loss(Z, anchor, v=1):
 
 
 def mi_loss(Q1, Q2):
-    n = Q1.size(0)
-    mi = torch.zeros(n)
+    joint_prob = Q1.t() @ Q2
+    joint_prob = joint_prob / joint_prob.sum()
+    p_marginal = joint_prob.sum(dim=1, keepdim=True)
+    q_marginal = joint_prob.sum(dim=0, keepdim=True)
 
-    joint_prob = Q1.unsqueeze(2) * Q2.unsqueeze(1)
-    p_marginal = joint_prob.sum(dim=2, keepdim=True)
-    q_marginal = joint_prob.sum(dim=1, keepdim=True)
+    log_joint = torch.log(joint_prob.clamp(min=1e-10))
+    log_p = torch.log(p_marginal.clamp(min=1e-10))
+    log_q = torch.log(q_marginal.clamp(min=1e-10))
+    mi = (joint_prob * (log_joint - log_p - log_q)).sum()
 
-    joint_prob = torch.clamp(joint_prob, min=1e-10)
-    p_marginal = torch.clamp(p_marginal, min=1e-10)
-    q_marginal = torch.clamp(q_marginal, min=1e-10)
-
-    mi = (joint_prob * torch.log(joint_prob /
-          (p_marginal * q_marginal))).sum(dim=(1, 2))
-
-    return -mi.mean()
+    return -mi
 
 
 def structure_loss(Z, A):

@@ -105,7 +105,7 @@ def train(args):
             for j in range(i + 1, args.views):
                 l3 += utils.mi_loss(Q[i], Q[j])
 
-        loss = l1 + args.alpha*l2 + args.beta*l3
+        loss = l1 + args.beta*l2 + args.alpha*l3
 
         optimizer.zero_grad()
         loss.backward()
